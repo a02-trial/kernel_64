@@ -604,6 +604,10 @@ static long ion_sys_ioctl(struct ion_client *client, unsigned int cmd,
 		}
 	}
 
+	IONTRACE("sys_ioctl sys_cmd=%d h=%d phy=0x%lx len=%lu k=%d\n",
+		 (int)param.sys_cmd, param.get_phys_param.handle,
+		 (unsigned long)param.get_phys_param.phy_addr,
+		 (unsigned long)param.get_phys_param.len, from_kernel);
 	switch (param.sys_cmd) {
 	case ION_SYS_CACHE_SYNC:
 		ret =

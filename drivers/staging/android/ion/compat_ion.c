@@ -712,6 +712,22 @@ static int compat_put_ion_sys_data(
 	return err;
 }
 
+static void ion_trace_raw(const char *tag, unsigned int cmd,
+			  compat_ulong_t arg)
+{
+	unsigned int w[8] = {0};
+
+	if (!is_compat_task())
+		return;
+	if (copy_from_user(w, compat_ptr(arg), sizeof(w))) {
+		IONTRACE("%s cmd=%u raw copy fail arg=0x%lx\n", tag, cmd,
+			 (unsigned long)arg);
+		return;
+	}
+	IONTRACE("%s cmd=%u raw: %08x %08x %08x %08x %08x %08x %08x %08x\n",
+		 tag, cmd, w[0], w[1], w[2], w[3], w[4], w[5], w[6], w[7]);
+}
+
 static int compat_get_ion_custom_data(
 			struct compat_ion_custom_data __user *data32,
 			struct ion_custom_data __user *data)
@@ -733,10 +749,18 @@ static int compat_get_ion_custom_data(
 		err |= get_user(arg, &data32->arg);
 		sys_data32 = (struct compat_ion_sys_data *)compat_ptr(arg);
 		data_size = sizeof(*data) + sizeof(*sys_data);
+		ion_trace_raw("sys-in", cmd, arg);
 		sys_data = compat_alloc_user_space(data_size);
 		if (!sys_data)
 			return -EFAULT;
 		err |= compat_get_ion_sys_data(sys_data32, sys_data);
+		{
+			int t_cmd = -1, t_h = -1;
+
+			(void)get_user(t_cmd, (int __user *)&sys_data->sys_cmd);
+			(void)get_user(t_h, (int __user *)&sys_data->get_phys_param.handle);
+			IONTRACE("sys-conv sys_cmd=%d handle=%d err=%d\n", t_cmd, t_h, err);
+		}
 		err |= put_user((unsigned long)sys_data, &data->arg);
 		break;
 	}
@@ -748,10 +772,18 @@ static int compat_get_ion_custom_data(
 		err |= get_user(arg, &data32->arg);
 		mm_data32 = (struct compat_ion_mm_data *)compat_ptr(arg);
 		data_size = sizeof(*data) + sizeof(*mm_data);
+		ion_trace_raw("mm-in", cmd, arg);
 		mm_data = compat_alloc_user_space(data_size);
 		if (!mm_data)
 			return -EFAULT;
 		err |= compat_get_ion_mm_data(mm_data32, mm_data);
+		{
+			int t_cmd = -1, t_h = -1;
+
+			(void)get_user(t_cmd, (int __user *)&mm_data->mm_cmd);
+			(void)get_user(t_h, (int __user *)&mm_data->config_buffer_param.handle);
+			IONTRACE("mm-conv mm_cmd=%d handle=%d err=%d\n", t_cmd, t_h, err);
+		}
 		err |= put_user((unsigned long)mm_data, &data->arg);
 		break;
 	}
@@ -819,6 +851,7 @@ long compat_ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		return -ENOTTY;
 	}
 
+	IONTRACE("compat ioctl cmd=0x%08x arg=0x%lx\n", cmd, arg);
 	switch (cmd) {
 	case COMPAT_ION_IOC_ALLOC:
 	{

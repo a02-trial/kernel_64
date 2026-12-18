@@ -256,6 +256,20 @@ struct ion_mm_data {
 #define ION_LOG_TAG "ion_dbg"
 #define IONMSG(string, args...)	pr_err("[ION]"string, ##args)
 #define IONDBG(string, args...)	pr_debug("[ION]"string, ##args)
+#include <linux/atomic.h>
+#include <linux/compat.h>
+#include <linux/sched.h>
+#define ION_TRACE_MAX 500
+static atomic_t ion_trace_cnt = ATOMIC_INIT(0);
+#define IONTRACE(fmt, args...) \
+	do { \
+		if (is_compat_task() && \
+		    atomic_read(&ion_trace_cnt) < ION_TRACE_MAX) { \
+			atomic_inc(&ion_trace_cnt); \
+			pr_info("[IONTRACE] %s/%d " fmt, current->comm, \
+				current->pid, ##args); \
+		} \
+	} while (0)
 
 /* Exported global variables */
 extern struct ion_device *g_ion_device;

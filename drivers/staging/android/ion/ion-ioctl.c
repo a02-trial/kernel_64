@@ -96,6 +96,9 @@ long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 
 	if (!(dir & _IOC_WRITE))
 		memset(&data, 0, sizeof(data));
+	IONTRACE("in cmd=0x%08x w: %08x %08x %08x %08x\n", cmd,
+		 ((unsigned int *)&data)[0], ((unsigned int *)&data)[1],
+		 ((unsigned int *)&data)[2], ((unsigned int *)&data)[3]);
 
 	switch (cmd) {
 	case ION_IOC_ALLOC:
@@ -128,7 +131,7 @@ long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 				client, data.handle.handle);
 		if (IS_ERR(handle)) {
 			mutex_unlock(&client->lock);
-			IONDBG(
+			IONTRACE(
 				"ION_IOC_FREE handle is invalid. handle = %d, ret = %d.\n",
 				data.handle.handle, ret);
 			return PTR_ERR(handle);
@@ -204,6 +207,11 @@ long ion_ioctl(struct file *filp, unsigned int cmd, unsigned long arg)
 		return -ENOTTY;
 	}
 
+	IONTRACE("out cmd=0x%08x ret=%d w: %08x %08x %08x %08x %08x %08x %08x\n",
+		 cmd, ret, ((unsigned int *)&data)[0], ((unsigned int *)&data)[1],
+		 ((unsigned int *)&data)[2], ((unsigned int *)&data)[3],
+		 ((unsigned int *)&data)[4], ((unsigned int *)&data)[5],
+		 ((unsigned int *)&data)[6]);
 	if (dir & _IOC_READ) {
 		if (copy_to_user((void __user *)arg, &data, _IOC_SIZE(cmd))) {
 			if (cleanup_handle) {
