@@ -264,7 +264,7 @@ static atomic_t ion_trace_cnt = ATOMIC_INIT(0);
 #define IONTRACE(fmt, args...) \
 	do { \
 		if (is_compat_task() && \
-		    atomic_read(&ion_trace_cnt) < ION_TRACE_MAX) { \
+                  !strncmp(current->comm, "vendor.samsung", 14)) { \
 			atomic_inc(&ion_trace_cnt); \
 			pr_info("[IONTRACE] %s/%d " fmt, current->comm, \
 				current->pid, ##args); \

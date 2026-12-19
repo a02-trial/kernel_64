@@ -40,6 +40,7 @@ struct compat_ion_handle_data {
 	compat_int_t handle;
 };
 
+typedef u64 __attribute__((aligned(4))) compat_u64_a4;
 struct compat_ion_sys_cache_sync_param {
 	union {
 		compat_int_t handle;
@@ -48,7 +49,7 @@ struct compat_ion_sys_cache_sync_param {
 	compat_uptr_t va;
 	compat_size_t size;
 	compat_uint_t sync_type;
-	compat_u64 iova;
+	compat_u64_a4 iova;
 };
 
 struct compat_ion_sys_get_phys_param {
