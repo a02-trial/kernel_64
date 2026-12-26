@@ -1,7 +1,6 @@
-name: build-kernel-a02
+name: build-KSU
 on:
-  push:
-    branches: [up336_a10_ksu]
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-24.04
