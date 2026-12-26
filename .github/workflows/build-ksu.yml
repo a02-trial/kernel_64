@@ -1,0 +1,43 @@
+name: build-kernel-a02
+on:
+  push:
+    branches: [up336_a10_ksu]
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang bc bison flex libssl-dev libelf-dev python-is-python3
+      - name: KernelSU submodule
+        run: git submodule update --init KernelSU
+      - name: fix personality
+        run: |
+          python3 - <<'PY'
+          p='arch/arm64/include/asm/elf.h'
+          s=open(p).read()
+          a='\tclear_thread_flag(TIF_32BIT);\t\t\t\t\t\\\n'
+          assert s.count(a)==1
+          s=s.replace(a,a+'\tif (is_global_init(current))\t\t\t\t\t\\\n\t\tcurrent->personality &= ~PER_MASK;\t\t\t\\\n')
+          open(p,'w').write(s)
+          PY
+          grep -n -A8 '^#define SET_PERSONALITY' arch/arm64/include/asm/elf.h
+      - name: build
+        run: |
+          export KBUILD_BUILD_VERSION=6 KBUILD_BUILD_TIMESTAMP="$(LC_ALL=C date -u)"
+          bash z64 Image.gz-dtb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kernel
+          path: |
+            out/arch/arm64/boot/Image.gz-dtb
+            out/.config
+            build.log
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: log-gagal
+          path: build.log
