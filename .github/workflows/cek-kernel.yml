@@ -8,9 +8,9 @@ on:
         required: true
         type: string
       ref:
-        description: "Branch kernel"
-        required: true
-        default: port
+        description: "Branch kernel (kosongkan = branch yang dipilih)"
+        required: false
+        default: ""
         type: string
 
 permissions:
@@ -23,7 +23,9 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ inputs.ref }}
-          submodules: recursive
+
+      - name: KernelSU submodule
+        run: git submodule update --init KernelSU
 
       - name: Jalankan command
         env:
