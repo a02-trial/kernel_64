@@ -1,0 +1,50 @@
+name: Cek Kernel
+
+on:
+  workflow_dispatch:
+    inputs:
+      cmd:
+        description: "Command yang dijalankan di source kernel"
+        required: true
+        type: string
+      ref:
+        description: "Branch kernel"
+        required: true
+        default: port
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  cek:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+          submodules: recursive
+
+      - name: Jalankan command
+        env:
+          CMD: ${{ inputs.cmd }}
+        run: |
+          clear() { :; }
+          set +e
+          ( eval "$CMD" ) > hasil.txt 2>&1
+          code=$?
+          set -e
+          cat hasil.txt
+          {
+            echo "## Laporan"
+            echo "Exit code: $code"
+            echo
+            echo '~~~~text'
+            if [ -s hasil.txt ]; then
+              head -c 900000 hasil.txt
+              echo
+            else
+              echo "(tidak ada output)"
+            fi
+            echo '~~~~'
+          } >> "$GITHUB_STEP_SUMMARY"
